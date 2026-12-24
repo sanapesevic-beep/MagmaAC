@@ -27,6 +27,9 @@ checks:
     sprint-limit: 0.38
     walk-limit: 0.30
     speed-effect-bonus: 0.065
+    talisman-speed-bonus: 0.08
+    max-effective-speed-level: 8
+    speed-v-extra-margin: 0.09
     liquid-bonus: 0.25
   FlyA:
     enabled: true
