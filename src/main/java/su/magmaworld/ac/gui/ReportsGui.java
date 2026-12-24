@@ -16,7 +16,6 @@ import su.magmaworld.ac.manager.ReportManager;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class ReportsGui implements Listener {
 
@@ -32,19 +31,19 @@ public class ReportsGui implements Listener {
     }
 
     public void open(Player staff, int page) {
-        List>> entries = reportManager.getSortedTargets();
-        int maxPage = Math.max(0, (entries.size() - 1) / PAGE_SIZE);
+        List<ReportManager.ReportTarget> targets = reportManager.getSortedTargets();
+        int maxPage = Math.max(0, (targets.size() - 1) / PAGE_SIZE);
         int safePage = Math.max(0, Math.min(page, maxPage));
 
         Inventory inv = Bukkit.createInventory(null, 54, TITLE_PREFIX + " §8(" + (safePage + 1) + "/" + (maxPage + 1) + ")");
 
         int start = safePage * PAGE_SIZE;
-        int end = Math.min(entries.size(), start + PAGE_SIZE);
+        int end = Math.min(targets.size(), start + PAGE_SIZE);
 
         for (int i = start; i < end; i++) {
-            Map.Entry<String, List<ReportManager.ReportEntry>> entry = entries.get(i);
-            String targetName = entry.getKey();
-            List<ReportManager.ReportEntry> list = entry.getValue();
+            ReportManager.ReportTarget target = targets.get(i);
+            String targetName = target.getTargetName();
+            List<ReportManager.ReportEntry> list = target.getEntries();
             int count = list.size();
 
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
@@ -64,7 +63,7 @@ public class ReportsGui implements Listener {
                 int fromIdx = Math.max(0, list.size() - 3);
                 for (int j = list.size() - 1; j >= fromIdx; j--) {
                     ReportManager.ReportEntry r = list.get(j);
-                    lore.add("§8• §f" + r.reporter() + "§7: " + r.reason());
+                    lore.add("§8• §f" + r.getReporter() + "§7: " + r.getReason());
                 }
                 lore.add("");
                 lore.add("§aЛКМ §8— §fтелепорт к игроку");
@@ -83,7 +82,7 @@ public class ReportsGui implements Listener {
         if (safePage > 0) {
             inv.setItem(45, namedItem(Material.ARROW, "§dНазад"));
         }
-        inv.setItem(49, namedItem(Material.BOOK, "§fВсего целей: §d" + entries.size()));
+        inv.setItem(49, namedItem(Material.BOOK, "§fВсего целей: §d" + targets.size()));
         if (safePage < maxPage) {
             inv.setItem(53, namedItem(Material.ARROW, "§dДалее"));
         }
