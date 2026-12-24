@@ -13,6 +13,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.potion.PotionEffectType;
 import su.magmaworld.ac.MagmaACPlugin;
+import su.magmaworld.ac.check.FlyA;
 import su.magmaworld.ac.data.DataManager;
 import su.magmaworld.ac.data.PlayerData;
 import su.magmaworld.ac.manager.CheckManager;
@@ -22,11 +23,13 @@ public class MovementListener implements Listener {
     private final MagmaACPlugin plugin;
     private final DataManager dataManager;
     private final CheckManager checkManager;
+    private final FlyA flyCheck;
 
-    public MovementListener(MagmaACPlugin plugin, DataManager dataManager, CheckManager checkManager) {
+    public MovementListener(MagmaACPlugin plugin, DataManager dataManager, CheckManager checkManager, FlyA flyCheck) {
         this.plugin = plugin;
         this.dataManager = dataManager;
         this.checkManager = checkManager;
+        this.flyCheck = flyCheck;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -47,6 +50,9 @@ public class MovementListener implements Listener {
         } else {
             data.incrementAirTicks();
         }
+
+        double deltaY = to.getY() - from.getY();
+        flyCheck.check(player, data, deltaY);
 
         if (data.isExemptFromMovement()) {
             return;
