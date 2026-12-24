@@ -9,21 +9,26 @@ commands:
   magmaac:
     description: Управление MagmaAC
     aliases: [ac]
-    usage: /ac <toggle|reload|alerts|status|clear>
+    permission: magmaac.admin
+    usage: /ac <mode|detect|profile|trust|alerts|status|clear|reload|toggle>
   report:
     description: Пожаловаться на игрока
+    permission: magmaac.report
     usage: /report <ник> <причина>
   reports:
     description: Меню репортов для персонала
+    permission: magmaac.reports.view
     usage: /reports
 
 permissions:
-  magmaac.alerts:
-    default: op
   magmaac.admin:
+    default: op
+  magmaac.alerts:
     default: op
   magmaac.bypass:
     default: false
+  magmaac.report:
+    default: true
   magmaac.reports.view:
     default: op
     
