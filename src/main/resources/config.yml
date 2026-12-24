@@ -1,0 +1,22 @@
+settings:
+  min-tps: 18.5
+  prefix: "§5§lMagmaAC §8| "
+  log-to-console: true
+  log-to-file: true
+
+alerts:
+  format: "§5§lMagmaAC §8| §f{player} §7зафейлил §d{check} §8(§7VL: §f{vl}§8, §7ping: §f{ping}ms§8) §8[§7{details}§8]"
+  highlight-vl: 15.0
+  cooldown-ms: 1200
+
+kick:
+  enabled: true
+  vl-threshold: 25.0
+  max-ping: 250
+  reason: "§5§lMagmaAC\n\n§fОбнаружена подозрительная активность\n§7Проверка: §d{check}\n\n§8Попробуй перезайти без сторонних модификаций"
+  staff-notify: "§5§lMagmaAC §8| §f{player} §cкикнут §7за §d{check} §8(§7VL: §f{vl}§8, §7ping: §f{ping}ms§8)"
+
+decay:
+  enabled: true
+  amount: 0.25
+  
