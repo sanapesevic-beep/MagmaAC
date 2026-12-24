@@ -6,9 +6,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRegisterChannelEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.inventory.ItemStack;
@@ -24,8 +27,12 @@ import su.magmaworld.ac.manager.CheckManager;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class MovementListener implements Listener {
+
+    private static final Pattern SPEED_BONUS_PATTERN = Pattern.compile("\\+?(\\d+)\\s*(?:скорост|speed)", Pattern.CASE_INSENSITIVE);
 
     private final MagmaACPlugin plugin;
     private final DataManager dataManager;
@@ -45,6 +52,27 @@ public class MovementListener implements Listener {
         this.checkManager = checkManager;
         this.flyCheck = flyCheck;
         this.velocityCheck = velocityCheck;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        plugin.getProfileManager().onJoin(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChannelRegister(PlayerRegisterChannelEvent event) {
+        String ch = event.getChannel();
+        if ("minecraft:brand".equals(ch) || "MC|Brand".equals(ch)) {
+            plugin.getProfileManager().onBrandRegister(event.getPlayer());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Player attacker) {
+            double dist = attacker.getLocation().distance(event.getEntity().getLocation());
+            plugin.getProfileManager().recordHit(attacker, dist);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -86,9 +114,8 @@ public class MovementListener implements Listener {
         double sprintLimit = plugin.getConfig().getDouble("checks.SpeedA.sprint-limit", 0.38);
         double walkLimit = plugin.getConfig().getDouble("checks.SpeedA.walk-limit", 0.30);
         double speedBonus = plugin.getConfig().getDouble("checks.SpeedA.speed-effect-bonus", 0.065);
-        double talismanBonusPerItem = plugin.getConfig().getDouble("checks.SpeedA.talisman-speed-bonus", 0.08);
-        int maxEffectiveLevel = plugin.getConfig().getInt("checks.SpeedA.max-effective-speed-level", 8);
-        double speedVExtraMargin = plugin.getConfig().getDouble("checks.SpeedA.speed-v-extra-margin", 0.09);
+        int maxEffectiveLevel = plugin.getConfig().getInt("checks.SpeedA.max-effective-speed-level", 10);
+        double speedVExtraMargin = plugin.getConfig().getDouble("checks.SpeedA.speed-v-extra-margin", 0.12);
         double liquidBonus = plugin.getConfig().getDouble("checks.SpeedA.liquid-bonus", 0.25);
 
         int potionLevel = 0;
@@ -97,8 +124,8 @@ public class MovementListener implements Listener {
             potionLevel = speedEffect.getAmplifier() + 1;
         }
 
-        int talismanCount = countSpeedTalismans(player);
-        int effectiveLevel = Math.min(maxEffectiveLevel, potionLevel + talismanCount);
+        int talismanBonus = countSpeedTalismanBonus(player);
+        int effectiveLevel = Math.min(maxEffectiveLevel, potionLevel + talismanBonus);
 
         double limit = player.isSprinting() ? sprintLimit : walkLimit;
         limit += effectiveLevel * speedBonus;
@@ -117,58 +144,76 @@ public class MovementListener implements Listener {
 
         if (dist > limit) {
             checkManager.flag(player, "SpeedA", vlAdd,
-                    String.format("dist=%.3f lim=%.3f spd=%d tal=%d", dist, limit, potionLevel, talismanCount));
+                    String.format("dist=%.3f lim=%.3f spd=%d tal=%d", dist, limit, potionLevel, talismanBonus));
         } else {
             checkManager.decay(player, "SpeedA", decay);
         }
     }
 
-    private int countSpeedTalismans(Player player) {
-        int found = 0;
-        for (ItemStack item : player.getInventory().getContents()) {
-            if (isSpeedTalisman(item)) {
-                found++;
-            }
-        }
+    private int countSpeedTalismanBonus(Player player) {
+        int totalBonus = 0;
         ItemStack offHand = player.getInventory().getItemInOffHand();
-        if (isSpeedTalisman(offHand) && !containsSameReference(player, offHand)) {
-            found++;
+        int offHandBonus = parseTalismanSpeedBonus(offHand);
+        if (offHandBonus > 0) {
+            totalBonus += offHandBonus;
         }
-        return found;
-    }
 
-    private boolean containsSameReference(Player player, ItemStack target) {
-        for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item == target) {
-                return true;
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null || item == offHand || item.getType().isAir()) {
+                continue;
+            }
+            int bonus = parseTalismanSpeedBonus(item);
+            if (bonus > 0 && isActiveSlotTalisman(item)) {
+                totalBonus += bonus;
             }
         }
-        return false;
+        return totalBonus;
     }
 
-    private boolean isSpeedTalisman(ItemStack item) {
-        if (item == null || item.getType().isAir()) {
-            return false;
-        }
+    private boolean isActiveSlotTalisman(ItemStack item) {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
             return false;
         }
         String name = meta.hasDisplayName() ? stripColors(meta.getDisplayName()).toLowerCase(Locale.ROOT) : "";
-        boolean nameMatches = name.contains("талисман") && (name.contains("скорост") || name.contains("speed"));
+        return name.contains("талисман") && !name.contains("левой руке");
+    }
+
+    private int parseTalismanSpeedBonus(ItemStack item) {
+        if (item == null || item.getType().isAir()) {
+            return 0;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return 0;
+        }
+        String name = meta.hasDisplayName() ? stripColors(meta.getDisplayName()).toLowerCase(Locale.ROOT) : "";
+        boolean isTalisman = name.contains("талисман") || name.contains("talisman");
 
         List<String> lore = meta.getLore();
-        boolean loreMatches = false;
+        int maxParsed = 0;
         if (lore != null) {
             for (String line : lore) {
-                String clean = stripColors(line).toLowerCase(Locale.ROOT);
-                if (clean.contains("скорост") || clean.contains("speed")) {
-                    loreMatches = true;
-                    break;
+                String clean = stripColors(line);
+                Matcher matcher = SPEED_BONUS_PATTERN.matcher(clean);
+                if (matcher.find()) {
+                    try {
+                        int val = Integer.parseInt(matcher.group(1));
+                        if (val > maxParsed) {
+                            maxParsed = val;
+                        }
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
             }
         }
-        return nameMatches || (name.contains("талисман") && loreMatches);
+        if (maxParsed > 0) {
+            return maxParsed;
+        }
+        if (isTalisman && (name.contains("скорост") || name.contains("speed"))) {
+            return 1;
+        }
+        return 0;
     }
 
     private String stripColors(String text) {
@@ -198,5 +243,6 @@ public class MovementListener implements Listener {
         velocityCheck.clear(uuid);
         dataManager.remove(uuid);
         checkManager.clearViolations(uuid);
+        plugin.getProfileManager().onQuit(uuid);
     }
 }
