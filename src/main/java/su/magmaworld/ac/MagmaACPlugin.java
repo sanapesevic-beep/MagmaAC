@@ -5,17 +5,21 @@ import su.magmaworld.ac.check.FlyA;
 import su.magmaworld.ac.check.NoSlowA;
 import su.magmaworld.ac.check.VelocityA;
 import su.magmaworld.ac.command.AcCommand;
+import su.magmaworld.ac.command.ReportCommand;
 import su.magmaworld.ac.data.DataManager;
+import su.magmaworld.ac.gui.ReportsGui;
 import su.magmaworld.ac.hook.PacketEventsHook;
 import su.magmaworld.ac.listener.MovementListener;
 import su.magmaworld.ac.manager.AlertManager;
 import su.magmaworld.ac.manager.CheckManager;
+import su.magmaworld.ac.manager.ReportManager;
 
 public class MagmaACPlugin extends JavaPlugin {
 
     private DataManager dataManager;
     private AlertManager alertManager;
     private CheckManager checkManager;
+    private ReportManager reportManager;
     private PacketEventsHook packetEventsHook;
     private VelocityA velocityCheck;
 
@@ -26,26 +30,40 @@ public class MagmaACPlugin extends JavaPlugin {
         this.dataManager = new DataManager();
         this.alertManager = new AlertManager(this);
         this.checkManager = new CheckManager(this, alertManager);
+        this.reportManager = new ReportManager(this);
         this.velocityCheck = new VelocityA(this, dataManager, checkManager);
 
         FlyA flyCheck = new FlyA(this, checkManager);
+        ReportsGui reportsGui = new ReportsGui(this, reportManager);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new MovementListener(this, dataManager, checkManager, flyCheck, velocityCheck), this);
         pm.registerEvents(new NoSlowA(dataManager, checkManager), this);
         pm.registerEvents(velocityCheck, this);
+        pm.registerEvents(reportsGui, this);
 
         this.packetEventsHook = new PacketEventsHook(this, checkManager);
         this.packetEventsHook.hook();
 
-        var cmd = getCommand("magmaac");
-        if (cmd != null) {
+        var acCmd = getCommand("magmaac");
+        if (acCmd != null) {
             AcCommand executor = new AcCommand(this, dataManager, alertManager);
-            cmd.setExecutor(executor);
-            cmd.setTabCompleter(executor);
+            acCmd.setExecutor(executor);
+            acCmd.setTabCompleter(executor);
         }
 
-        getLogger().info("MagmaAC запущен (логи + автокик без автобана).");
+        ReportCommand reportExecutor = new ReportCommand(this, reportManager, reportsGui);
+        var reportCmd = getCommand("report");
+        if (reportCmd != null) {
+            reportCmd.setExecutor(reportExecutor);
+            reportCmd.setTabCompleter(reportExecutor);
+        }
+        var reportsCmd = getCommand("reports");
+        if (reportsCmd != null) {
+            reportsCmd.setExecutor(reportExecutor);
+        }
+
+        getLogger().info("MagmaAC запущен (логи + автокик без автобана + репорты).");
     }
 
     @Override
@@ -69,6 +87,10 @@ public class MagmaACPlugin extends JavaPlugin {
 
     public CheckManager getCheckManager() {
         return checkManager;
+    }
+
+    public ReportManager getReportManager() {
+        return reportManager;
     }
 
     public PacketEventsHook getPacketEventsHook() {
