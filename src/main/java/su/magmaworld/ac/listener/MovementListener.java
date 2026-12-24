@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.potion.PotionEffectType;
 import su.magmaworld.ac.MagmaACPlugin;
 import su.magmaworld.ac.check.FlyA;
+import su.magmaworld.ac.check.VelocityA;
 import su.magmaworld.ac.data.DataManager;
 import su.magmaworld.ac.data.PlayerData;
 import su.magmaworld.ac.manager.CheckManager;
@@ -24,12 +25,20 @@ public class MovementListener implements Listener {
     private final DataManager dataManager;
     private final CheckManager checkManager;
     private final FlyA flyCheck;
+    private final VelocityA velocityCheck;
 
-    public MovementListener(MagmaACPlugin plugin, DataManager dataManager, CheckManager checkManager, FlyA flyCheck) {
+    public MovementListener(
+            MagmaACPlugin plugin,
+            DataManager dataManager,
+            CheckManager checkManager,
+            FlyA flyCheck,
+            VelocityA velocityCheck
+    ) {
         this.plugin = plugin;
         this.dataManager = dataManager;
         this.checkManager = checkManager;
         this.flyCheck = flyCheck;
+        this.velocityCheck = velocityCheck;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -100,7 +109,9 @@ public class MovementListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        dataManager.remove(event.getPlayer().getUniqueId());
-        checkManager.clearViolations(event.getPlayer().getUniqueId());
+        var uuid = event.getPlayer().getUniqueId();
+        velocityCheck.clear(uuid);
+        dataManager.remove(uuid);
+        checkManager.clearViolations(uuid);
     }
 }
