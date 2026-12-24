@@ -5,6 +5,8 @@ import org.bukkit.entity.Player;
 import su.magmaworld.ac.MagmaACPlugin;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -12,7 +14,51 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ReportManager {
 
-    public record ReportEntry(String reporter, String reason, long timestamp) {}
+    public static class ReportEntry {
+        private final String reporter;
+        private final String reason;
+        private final long timestamp;
+
+        public ReportEntry(String reporter, String reason, long timestamp) {
+            this.reporter = reporter;
+            this.reason = reason;
+            this.timestamp = timestamp;
+        }
+
+        public String getReporter() {
+            return reporter;
+        }
+
+        public String getReason() {
+            return reason;
+        }
+
+        public long getTimestamp() {
+            return timestamp;
+        }
+    }
+
+    public static class ReportTarget {
+        private final String targetName;
+        private final List<ReportEntry> entries;
+
+        public ReportTarget(String targetName, List<ReportEntry> entries) {
+            this.targetName = targetName;
+            this.entries = entries;
+        }
+
+        public String getTargetName() {
+            return targetName;
+        }
+
+        public List<ReportEntry> getEntries() {
+            return entries;
+        }
+
+        public int getCount() {
+            return entries.size();
+        }
+    }
 
     private final MagmaACPlugin plugin;
     private final Map<String, List<ReportEntry>> reportsByTarget = new ConcurrentHashMap<>();
@@ -39,19 +85,24 @@ public class ReportManager {
 
     public void addReport(Player sender, String targetName, String reason) {
         String key = targetName.toLowerCase();
-        reportsByTarget
-                .computeIfAbsent(key, k -> new ArrayList<>())
-                .add(new ReportEntry(sender.getName(), reason, System.currentTimeMillis()));
+        List<ReportEntry> list = reportsByTarget.get(key);
+        if (list == null) {
+            list = Collections.synchronizedList(new ArrayList<>());
+            reportsByTarget.put(key, list);
+        }
+        list.add(new ReportEntry(sender.getName(), reason, System.currentTimeMillis()));
         lastReportTime.put(sender.getUniqueId(), System.currentTimeMillis());
 
-        int count = getReportCount(targetName);
+        int count = list.size();
         String msg = "§5§lMagmaAC §8| §fРепорт на §d" + targetName
                 + " §8(§5" + count + "§8) §7от §f" + sender.getName()
                 + "§8: §f" + reason;
 
-        Bukkit.getOnlinePlayers().stream()
-                .filter(p -> p.hasPermission("magmaac.reports.view") || p.hasPermission("magmaac.admin"))
-                .forEach(staff -> staff.sendMessage(msg));
+        for (Player staff : Bukkit.getOnlinePlayers()) {
+            if (staff.hasPermission("magmaac.reports.view") || staff.hasPermission("magmaac.admin")) {
+                staff.sendMessage(msg);
+            }
+        }
 
         if (plugin.getConfig().getBoolean("settings.log-to-console", true)) {
             plugin.getLogger().info(msg.replaceAll("§[0-9a-fk-orx]", ""));
@@ -64,21 +115,28 @@ public class ReportManager {
     }
 
     public List<ReportEntry> getReports(String targetName) {
-        return reportsByTarget.getOrDefault(targetName.toLowerCase(), List.of());
+        List<ReportEntry> list = reportsByTarget.get(targetName.toLowerCase());
+        return list == null ? Collections.emptyList() : list;
     }
 
     public void clearReports(String targetName) {
         reportsByTarget.remove(targetName.toLowerCase());
     }
 
-    public List>> getSortedTargets() {
-        List>> list = new ArrayList<>();
+    public List<ReportTarget> getSortedTargets() {
+        List<ReportTarget> result = new ArrayList<>();
         for (Map.Entry<String, List<ReportEntry>> entry : reportsByTarget.entrySet()) {
-            if (!entry.getValue().isEmpty()) {
-                list.add(entry);
+            List<ReportEntry> list = entry.getValue();
+            if (list != null && !list.isEmpty()) {
+                result.add(new ReportTarget(entry.getKey(), list));
             }
         }
-        list.sort((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()));
-        return list;
+        result.sort(new Comparator<ReportTarget>() {
+            @Override
+            public int compare(ReportTarget a, ReportTarget b) {
+                return Integer.compare(b.getCount(), a.getCount());
+            }
+        });
+        return result;
     }
 }
