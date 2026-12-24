@@ -12,6 +12,7 @@ import su.magmaworld.ac.hook.PacketEventsHook;
 import su.magmaworld.ac.listener.MovementListener;
 import su.magmaworld.ac.manager.AlertManager;
 import su.magmaworld.ac.manager.CheckManager;
+import su.magmaworld.ac.manager.ProfileManager;
 import su.magmaworld.ac.manager.ReportManager;
 
 public class MagmaACPlugin extends JavaPlugin {
@@ -20,6 +21,7 @@ public class MagmaACPlugin extends JavaPlugin {
     private AlertManager alertManager;
     private CheckManager checkManager;
     private ReportManager reportManager;
+    private ProfileManager profileManager;
     private PacketEventsHook packetEventsHook;
     private VelocityA velocityCheck;
 
@@ -31,6 +33,7 @@ public class MagmaACPlugin extends JavaPlugin {
         this.alertManager = new AlertManager(this);
         this.checkManager = new CheckManager(this, alertManager);
         this.reportManager = new ReportManager(this);
+        this.profileManager = new ProfileManager(this);
         this.velocityCheck = new VelocityA(this, dataManager, checkManager);
 
         FlyA flyCheck = new FlyA(this, checkManager);
@@ -63,13 +66,16 @@ public class MagmaACPlugin extends JavaPlugin {
             reportsCmd.setExecutor(reportExecutor);
         }
 
-        getLogger().info("MagmaAC запущен (логи + автокик без автобана + репорты).");
+        getLogger().info("MagmaAC запущен (LEARNING -> LIVE, профили PvP, талисманы).");
     }
 
     @Override
     public void onDisable() {
         if (packetEventsHook != null) {
             packetEventsHook.unhook();
+        }
+        if (profileManager != null) {
+            profileManager.save();
         }
         if (alertManager != null) {
             alertManager.shutdown();
@@ -91,6 +97,10 @@ public class MagmaACPlugin extends JavaPlugin {
 
     public ReportManager getReportManager() {
         return reportManager;
+    }
+
+    public ProfileManager getProfileManager() {
+        return profileManager;
     }
 
     public PacketEventsHook getPacketEventsHook() {
