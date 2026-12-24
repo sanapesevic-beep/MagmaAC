@@ -11,10 +11,16 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class CheckManager {
 
+    public enum EngineMode {
+        LEARNING,
+        LIVE
+    }
+
     private final MagmaACPlugin plugin;
     private final AlertManager alertManager;
     private final Map<UUID, Map<String, Double>> violations = new ConcurrentHashMap<>();
     private volatile boolean enabled = true;
+    private volatile EngineMode engineMode = EngineMode.LEARNING;
 
     public CheckManager(MagmaACPlugin plugin, AlertManager alertManager) {
         this.plugin = plugin;
@@ -27,6 +33,24 @@ public class CheckManager {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public EngineMode getEngineMode() {
+        return engineMode;
+    }
+
+    public void setEngineMode(EngineMode engineMode) {
+        this.engineMode = engineMode;
+    }
+
+    public boolean isTrained() {
+        if (plugin.getProfileManager() == null) {
+            return false;
+        }
+        int minLegit = plugin.getConfig().getInt("training.min-legit-hits", 200);
+        int minCheat = plugin.getConfig().getInt("training.min-cheat-hits", 100);
+        return plugin.getProfileManager().getLegitHitsTotal() >= minLegit
+                && plugin.getProfileManager().getCheatHitsTotal() >= minCheat;
     }
 
     public void flag(Player player, String checkName, double addVl, String details) {
@@ -43,8 +67,21 @@ public class CheckManager {
             return;
         }
 
+        if (engineMode != EngineMode.LIVE) {
+            if (plugin.getConfig().getBoolean("training.auto-live-when-ready", false) && isTrained()) {
+                engineMode = EngineMode.LIVE;
+                plugin.getLogger().info("MagmaAC набрал базу обучения и перешёл в LIVE-режим.");
+            } else {
+                return;
+            }
+        }
+
         Map<String, Double> playerVl = violations.computeIfAbsent(player.getUniqueId(), k -> new ConcurrentHashMap<>());
         double newVl = playerVl.merge(checkName, addVl, Double::sum);
+
+        if (plugin.getProfileManager() != null) {
+            plugin.getProfileManager().recordFlag(player, checkName, newVl);
+        }
 
         alertManager.sendAlert(player, checkName, newVl, details);
 
