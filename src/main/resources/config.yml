@@ -2,16 +2,11 @@ settings:
   prefix: "§5§lMagmaAC §8| "
   min-tps: 18.5
   log-to-console: true
-  log-to-file: true
 
-alerts:
-  cooldown-ms: 1200
-  highlight-vl: 15.0
-  format: "§5§lMagmaAC §8| §f{player} §7зафейлил §d{check} §8(§7VL: §f{vl}§8, §7ping: §f{ping}ms§8) §8[§7{details}§8]"
-
-reports:
-  cooldown-seconds: 30
-  max-reason-length: 80
+training:
+  min-legit-hits: 200
+  min-cheat-hits: 100
+  auto-live-when-ready: false
 
 decay:
   enabled: true
@@ -24,57 +19,16 @@ kick:
   staff-notify: "§5§lMagmaAC §8| §f{player} §cкикнут §7за §d{check} §8(§7VL: §f{vl}§8, §7ping: §f{ping}ms§8)"
 
 checks:
-  SpeedA:
-    enabled: true
-    vl-add: 1.5
-    decay: 0.05
-    sprint-limit: 0.38
-    walk-limit: 0.30
-    speed-effect-bonus: 0.065
-    talisman-speed-bonus: 0.08
-    max-effective-speed-level: 8
-    speed-v-extra-margin: 0.09
-    liquid-bonus: 0.25
   FlyA:
     enabled: true
-    hover-vl-add: 2.0
-    hover-air-ticks: 24
-    hover-max-delta-y: 0.04
-    float-vl-add: 2.5
-    float-air-ticks: 45
-    float-min-delta-y: -0.02
-    decay: 0.05
-  NoSlowA:
+  SpeedA:
     enabled: true
+    sprint-limit: 0.42
+    walk-limit: 0.32
+    speed-effect-bonus: 0.075
+    max-effective-speed-level: 10
+    speed-v-extra-margin: 0.14
+    liquid-bonus: 0.28
     vl-add: 1.5
-    decay: 0.05
-    max-dist: 0.24
-  VelocityA:
-    enabled: true
-    check-delay-ticks: 4
-    horizontal-vl-add: 2.0
-    vertical-vl-add: 1.5
-    decay: 0.1
-    min-horizontal-ratio: 0.35
-    min-vertical-ratio: 0.30
-    ping-allowance-cap: 0.35
-  ReachA:
-    enabled: true
-    vl-add: 2.0
-    decay: 0.1
-    base-limit: 3.15
-    ping-bonus-cap: 0.60
-  KillAuraA:
-    enabled: true
-    vl-add: 2.5
-    decay: 0.1
-    min-delta-yaw: 65.0
-    min-delta-pitch: 12.0
-    combo-window-ms: 1500
-  TimerA:
-    enabled: true
-    vl-add: 2.0
-    decay: 0.05
-    balance-threshold: 140.0
-    balance-reset: 40.0
+    decay: 0.08
     
