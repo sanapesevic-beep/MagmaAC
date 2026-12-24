@@ -1,7 +1,6 @@
 package su.magmaworld.ac.hook;
 
 import com.github.retrooper.packetevents.PacketEvents;
-import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import org.bukkit.Bukkit;
 import su.magmaworld.ac.MagmaACPlugin;
@@ -15,9 +14,9 @@ public class PacketEventsHook {
     private final MagmaACPlugin plugin;
     private final CheckManager checkManager;
 
-    private PacketListenerAbstract reachCheck;
-    private PacketListenerAbstract killAuraCheck;
-    private PacketListenerAbstract timerCheck;
+    private ReachA reachCheck;
+    private KillAuraA killAuraCheck;
+    private TimerA timerCheck;
     private boolean enabled;
 
     public PacketEventsHook(MagmaACPlugin plugin, CheckManager checkManager) {
@@ -37,9 +36,9 @@ public class PacketEventsHook {
         this.killAuraCheck = new KillAuraA(checkManager);
         this.timerCheck = new TimerA(checkManager);
 
-        eventManager.registerListener(reachCheck.asAbstract(), PacketListenerPriority.NORMAL);
-        eventManager.registerListener(killAuraCheck.asAbstract(), PacketListenerPriority.NORMAL);
-        eventManager.registerListener(timerCheck.asAbstract(), PacketListenerPriority.NORMAL);
+        eventManager.registerListener(reachCheck, PacketListenerPriority.NORMAL);
+        eventManager.registerListener(killAuraCheck, PacketListenerPriority.NORMAL);
+        eventManager.registerListener(timerCheck, PacketListenerPriority.NORMAL);
 
         this.enabled = true;
         plugin.getLogger().info("PacketEvents подключен: активны ReachA, KillAuraA, TimerA.");
@@ -51,9 +50,9 @@ public class PacketEventsHook {
             return;
         }
         var eventManager = PacketEvents.getAPI().getEventManager();
-        if (reachCheck != null) eventManager.unregisterListener(reachCheck.asAbstract());
-        if (killAuraCheck != null) eventManager.unregisterListener(killAuraCheck.asAbstract());
-        if (timerCheck != null) eventManager.unregisterListener(timerCheck.asAbstract());
+        if (reachCheck != null) eventManager.unregisterListener(reachCheck);
+        if (killAuraCheck != null) eventManager.unregisterListener(killAuraCheck);
+        if (timerCheck != null) eventManager.unregisterListener(timerCheck);
         this.enabled = false;
     }
 
