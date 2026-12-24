@@ -1,0 +1,25 @@
+name: MagmaAC
+version: 1.0.0
+main: su.magmaworld.ac.MagmaACPlugin
+api-version: '1.21'
+author: MagmaWorld
+softdepend:
+  - packetevents
+
+commands:
+  magmaac:
+    description: Управление античитом и логами
+    aliases: [mac, ac]
+    usage: /ac <alerts|status <игрок>|clear <игрок>>
+
+permissions:
+  magmaac.alerts:
+    description: Получение логов нарушений и киков
+    default: op
+  magmaac.admin:
+    description: Просмотр статуса и сброс VL
+    default: op
+  magmaac.bypass:
+    description: Обход проверок античита
+    default: false
+    
