@@ -5,7 +5,6 @@ import org.bukkit.entity.Player;
 import su.magmaworld.ac.MagmaACPlugin;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -73,9 +72,13 @@ public class ReportManager {
     }
 
     public List>> getSortedTargets() {
-        List>> list = new ArrayList<>(reportsByTarget.entrySet());
-        list.removeIf(e -> e.getValue().isEmpty());
-        list.sort(Comparator.comparingInt((Map.Entry<String, List<ReportEntry>> e) -> e.getValue().size()).reversed());
+        List>> list = new ArrayList<>();
+        for (Map.Entry<String, List<ReportEntry>> entry : reportsByTarget.entrySet()) {
+            if (!entry.getValue().isEmpty()) {
+                list.add(entry);
+            }
+        }
+        list.sort((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()));
         return list;
     }
 }
