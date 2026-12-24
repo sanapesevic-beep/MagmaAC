@@ -28,7 +28,7 @@ public class MagmaACPlugin extends JavaPlugin {
         this.checkManager = new CheckManager(this, alertManager);
         this.velocityCheck = new VelocityA(this, dataManager, checkManager);
 
-        FlyA flyCheck = new FlyA(checkManager);
+        FlyA flyCheck = new FlyA(this, checkManager);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new MovementListener(this, dataManager, checkManager, flyCheck, velocityCheck), this);
