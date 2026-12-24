@@ -50,8 +50,11 @@ public class VelocityA implements Listener {
         boolean verticalOnly = expectedHorizontal < 0.05;
         pending.put(uuid, new PendingVelocity(vel, System.currentTimeMillis(), verticalOnly));
 
-        // Проверяем фактический отклик через ~180 мс (8-9 тиков), чтобы не ловить рассинхрон на пинге
         Bukkit.getScheduler().runTaskLater(plugin, () -> verify(player, uuid), 4L);
+    }
+
+    public void clear(UUID uuid) {
+        pending.remove(uuid);
     }
 
     private void verify(Player player, UUID uuid) {
