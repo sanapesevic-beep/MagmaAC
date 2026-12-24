@@ -30,6 +30,8 @@ public class AcCommand implements CommandExecutor, TabCompleter {
         String prefix = plugin.getConfig().getString("settings.prefix", "§5§lMagmaAC §8| ");
 
         if (args.length == 0) {
+            sender.sendMessage(prefix + "§7/ac toggle §8- §fвкл/выкл античит");
+            sender.sendMessage(prefix + "§7/ac reload §8- §fперезагрузить конфиг");
             sender.sendMessage(prefix + "§7/ac alerts §8- §fвкл/выкл логи");
             sender.sendMessage(prefix + "§7/ac status <игрок> §8- §fпроверки игрока");
             sender.sendMessage(prefix + "§7/ac clear <игрок> §8- §fсбросить VL");
@@ -37,6 +39,27 @@ public class AcCommand implements CommandExecutor, TabCompleter {
         }
 
         switch (args[0].toLowerCase()) {
+            case "toggle" -> {
+                if (!sender.hasPermission("magmaac.admin")) {
+                    sender.sendMessage(prefix + "§cНет прав.");
+                    return true;
+                }
+                boolean next = !plugin.getCheckManager().isEnabled();
+                plugin.getCheckManager().setEnabled(next);
+                String statusMsg = prefix + (next ? "§aАнтичит включен." : "§cАнтичит выключен.");
+                Bukkit.getOnlinePlayers().stream()
+                        .filter(p -> p.hasPermission("magmaac.alerts") || p.hasPermission("magmaac.admin"))
+                        .forEach(p -> p.sendMessage(statusMsg));
+                plugin.getLogger().info(statusMsg.replaceAll("§[0-9a-fk-orx]", ""));
+            }
+            case "reload" -> {
+                if (!sender.hasPermission("magmaac.admin")) {
+                    sender.sendMessage(prefix + "§cНет прав.");
+                    return true;
+                }
+                plugin.reloadConfig();
+                sender.sendMessage(prefix + "§aКонфиг MagmaAC перезагружен.");
+            }
             case "alerts" -> {
                 if (!(sender instanceof Player player)) {
                     sender.sendMessage(prefix + "§7Команда только для игроков.");
@@ -96,7 +119,7 @@ public class AcCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return List.of("alerts", "status", "clear");
+            return List.of("toggle", "reload", "alerts", "status", "clear");
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("status") || args[0].equalsIgnoreCase("clear"))) {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
