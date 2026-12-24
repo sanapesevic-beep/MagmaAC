@@ -14,13 +14,25 @@ public class CheckManager {
     private final MagmaACPlugin plugin;
     private final AlertManager alertManager;
     private final Map<UUID, Map<String, Double>> violations = new ConcurrentHashMap<>();
+    private volatile boolean enabled = true;
 
     public CheckManager(MagmaACPlugin plugin, AlertManager alertManager) {
         this.plugin = plugin;
         this.alertManager = alertManager;
     }
 
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
     public void flag(Player player, String checkName, double addVl, String details) {
+        if (!enabled) {
+            return;
+        }
         if (player.hasPermission("magmaac.bypass")) {
             return;
         }
@@ -75,7 +87,7 @@ public class CheckManager {
     }
 
     public void decay(Player player, String checkName, double amount) {
-        if (!plugin.getConfig().getBoolean("decay.enabled", true)) {
+        if (!enabled || !plugin.getConfig().getBoolean("decay.enabled", true)) {
             return;
         }
         Map<String, Double> playerVl = violations.get(player.getUniqueId());
