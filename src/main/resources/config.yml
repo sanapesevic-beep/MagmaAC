@@ -9,6 +9,10 @@ alerts:
   highlight-vl: 15.0
   format: "§5§lMagmaAC §8| §f{player} §7зафейлил §d{check} §8(§7VL: §f{vl}§8, §7ping: §f{ping}ms§8) §8[§7{details}§8]"
 
+reports:
+  cooldown-seconds: 30
+  max-reason-length: 80
+
 decay:
   enabled: true
 
